@@ -102,7 +102,7 @@ export const HomeView: React.FC = () => {
           }}
         >
           {status === "idle"
-            ? 'Say "Call Ayush", "Generate an image", or type in Chat'
+            ? 'Say "Write an email", "Generate an image", or type in Chat'
             : status === "listening"
             ? "I'm listening — speak your command"
             : status === "thinking"

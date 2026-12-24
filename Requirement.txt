@@ -1,20 +1,23 @@
+# Core runtime (Python 3.10 - 3.13)
 python-dotenv
-groq
-AppOpener
-pywhatkit
-bs4
-pillow
-rich
 requests
-keyboard
-cohere
-googlesearch-python
-selenium
-mtranslate
-Pygame
+PyQt5==5.15.11  # 5.15.12 crashes when creating QApplication on Windows
+websockets>=13
+
+# AI providers (used only when the matching API key is set)
+groq
+google-genai
+
+# Voice (loaded on first use; the app runs without them)
 edge-tts
-PyQt5
-webdriver-manager
-asyncio
+pygame
 SpeechRecognition
-pyaudio
+PyAudio
+mtranslate
+
+# Documents (all processing is local)
+pypdf
+python-docx
+python-pptx
+numpy
+fastembed  # sentence-transformer embeddings on ONNX, without PyTorch; TF-IDF is used if missing

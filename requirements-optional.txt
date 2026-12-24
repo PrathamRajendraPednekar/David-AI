@@ -1,0 +1,7 @@
+# Image text extraction (large download: pulls in PyTorch)
+easyocr
+
+# WhatsApp automation (every message and call asks for approval first)
+pywhatkit
+pyautogui
+opencv-python

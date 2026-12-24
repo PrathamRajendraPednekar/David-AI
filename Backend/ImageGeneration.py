@@ -1,58 +1,37 @@
-import asyncio
-import os
-import requests
+"""Image generation through the public Pollinations API (no key required)."""
+import re
 import urllib.parse
-from dotenv import dotenv_values
+from pathlib import Path
 
-OUTPUT_FOLDER = os.path.join(os.path.dirname(__file__), "..", "Generated_Images")
+import requests
 
+from Backend.Config import get_settings
+from Backend.Logger import get_logger
 
-def open_images(file_path):
-    try:
-        print(f"🖼️ Opening image: {file_path}")
-        os.startfile(file_path)
-    except Exception as e:
-        print(f"❌ Unable to open image: {e}")
+log = get_logger("images")
 
 
-async def generate_images(prompt: str):
-    os.makedirs(OUTPUT_FOLDER, exist_ok=True)
-    print(f"🎨 Generating image for: {prompt}")
-    
-    # URL encode the prompt
-    encoded_prompt = urllib.parse.quote(prompt)
-    api_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=1024&nologo=true&private=true"
-    
-    response = await asyncio.to_thread(requests.get, api_url, timeout=120)
-
-    if response.status_code != 200:
-        raise Exception(f"API Error: {response.status_code}")
-
-    file_path = os.path.join(OUTPUT_FOLDER, f"{prompt.replace(' ', '_')}.png")
-    with open(file_path, "wb") as f:
-        f.write(response.content)
-    print(f"✅ Image saved at: {file_path}")
-
-    # Broadcast the image path to the frontend chat window
-    try:
-        from Backend.Server import emit_image
-        emit_image(os.path.abspath(file_path))
-    except Exception as emit_err:
-        print(f"[ImageGeneration] Warning: could not emit image to frontend: {emit_err}")
-
-    open_images(file_path)
+def _output_path(prompt: str) -> Path:
+    folder = get_settings().images_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = re.sub(r"[^\w-]+", "_", prompt).strip("_")[:80] or "image"
+    path, n = folder / f"{stem}.png", 2
+    while path.exists():
+        path, n = folder / f"{stem}_{n}.png", n + 1
+    return path
 
 
-def GenerateImages(prompt: str):
-    try:
-        asyncio.run(generate_images(prompt))
-    except Exception as e:
-        print(f"[ImageGeneration] ❌ Error: {e}")
-        raise
-
-
-
-if __name__ == "__main__":
-    test_prompt = input("Enter prompt to generate an image: ")
-    GenerateImages(test_prompt)
-
+def GenerateImages(prompt: str) -> Path:
+    """Generate an image and return the saved file's path."""
+    if get_settings().demo_mode:
+        raise RuntimeError("Image generation is not used in demo mode")
+    url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt, safe='')}"
+    response = requests.get(
+        url, params={"width": 1024, "height": 1024, "nologo": "true", "private": "true"}, timeout=120)
+    response.raise_for_status()
+    if not response.headers.get("Content-Type", "").startswith("image/"):
+        raise RuntimeError("Image service did not return an image")
+    path = _output_path(prompt)
+    path.write_bytes(response.content)
+    log.info("Image saved: %s", path.name)
+    return path

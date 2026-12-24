@@ -1,74 +1,109 @@
-# 🤖 David AI — Voice-Centric Multimodal Desktop Assistant
+<div align="center">
 
-[![Python Version](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.13-blue.svg)](https://www.python.org/)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://microsoft.com/windows)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Framework](https://img.shields.io/badge/GUI-PyQt5-orange.svg)](https://www.riverbankcomputing.com/software/pyqt/)
+# David AI
+### Intelligent Personal AI Agent
 
-**David AI** is an autonomous, voice-centric, multimodal desktop AI assistant designed exclusively for Windows. Operating as an active desktop agent, David handles physical real-world PC tasks: OCR text extraction, HuggingFace image generation, SerpApi search routing, text content generation (auto-opening Notepad), and native WhatsApp calling/messaging automation via computer vision.
+**A Windows desktop assistant that listens, reads your documents, remembers what you ask it to, and gets things done, but only after you approve.**
 
----
+[![Python](https://img.shields.io/badge/Python-3.10%20to%203.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![PyQt5](https://img.shields.io/badge/PyQt5-Desktop%20UI-41CD52?style=for-the-badge&logo=qt&logoColor=white)](https://www.riverbankcomputing.com/software/pyqt/)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge)](https://www.microsoft.com/windows)
+[![SQLite](https://img.shields.io/badge/SQLite-Local%20data-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 
-## 🌟 Core Capabilities & Deep Feature Dive
+[![Groq](https://img.shields.io/badge/Groq-Primary%20LLM-F55036)](https://groq.com/)
+[![Gemini](https://img.shields.io/badge/Google%20Gemini-Fallback%20LLM-8E75B2)](https://ai.google.dev/)
+[![RAG](https://img.shields.io/badge/RAG-Local%20index%20with%20citations-6FE3D8)](#document-analysis-and-rag)
+[![Tests](https://img.shields.io/badge/tests-290%20offline-86D9A6)](#tests)
 
-David AI is packed with features that blur the line between a voice assistant and an autonomous desktop agent. Each capability is explained in detail below:
+<img src="docs/screenshots/01-home.png" alt="David AI home screen: a small half-lit planet above a glowing horizon and the message box" width="100%">
 
-### 🎙️ 1. Speech Recognition & Neural TTS
-*   **Continuous Hands-Free Listening**: The assistant runs an active listener thread (`VoiceThread`) using `SpeechRecognition` and PyAudio. It dynamically calibrates itself to ambient room noise so it only captures active speech commands.
-*   **Real-time Multilingual Translation**: If you speak in another language, David dynamically translates the speech into English in real time using the `mtranslate` library before processing the command.
-*   **Microsoft Edge Neural Text-to-Speech**: Synthesizes highly realistic human speech utilizing `edge-tts` with the tuned `en-US-ChristopherNeural` voice model.
-*   **Interruptible Pygame Mixer Playback**: Speech audio playback is handled by a background Pygame audio mixer thread. If David is reading a long answer and you say *"stop reading"* or *"stop speaking"*, the playback is immediately stopped asynchronously.
+[Features](#features) · [Gallery](#gallery) · [Architecture](#architecture) · [Quick start](#quick-start) · [Demo mode](#demo-mode) · [Usage](#usage-guide) · [Privacy](#privacy-and-security)
 
-### 🧠 2. Multi-Tiered AI Routing & Web Search
-*   **High-Speed Groq Inference**: Routes primary natural language processing and intent matching through Groq Cloud (`llama-3.3-70b-versatile`) for sub-second responses.
-*   **Google Gemini Failsafe**: If Groq encounters API rate-limits or network failures, the orchestrator automatically cascades request processing to Google Gemini (`gemini-2.5-flash`) as an active fallback.
-*   **SerpApi Web Search Integration**: When asking for real-time information (e.g. news, weather, stock prices, or events), the LLM routing layer triggers a live web query using `SerpApi`. David summarizes the search results and reads them out loud.
-
-### 📝 3. Autonomous Content Writing & Notepad Launching
-*   **Full Document Drafting**: David can draft high-quality textual content, including sick leave applications, diet routines, exercise plans, letters, poems, resumes, and essays.
-*   **Dynamic Document Open**: When you ask David to write something (for example: *"write an email to my boss for sick leave"*), it triggers the LLM to generate the document body, writes it directly into a formatted `.txt` file (like `leave_application.txt` or `email.txt`) inside the `Content AI/` folder, and automatically launches the native Windows **Notepad (`notepad.exe`)** to display the document on your screen.
-*   **No Chat Clutter**: Instead of printing long documents in the small chat window, David shows a confirmation message in the chat logs (*"I have generated the leave application and opened it in Notepad"*), keeping your interface clean.
-
-### 💬 4. WhatsApp Message Automation
-*   **Instant Message Dispatch**: Send WhatsApp messages using natural voice commands (e.g., *"send a message on WhatsApp to Ayush saying I am reaching in 10 minutes"*).
-*   **Dynamic Parsing**: The backend utilizes Groq/Gemini to extract the contact's name, match it against a list of known contacts (like *Ayush* or *My Number*), and format the message payload.
-*   **Browser-less Sending**: Uses the `pywhatkit` library to open the WhatsApp target chat and dispatch the message instantly in the background, utilizing a 15-second abort timer in case the user decides to cancel it.
-
-### 📞 5. WhatsApp Desktop GUI Call Automation (Voice & Video)
-*   **Voice & Video Calls**: Trigger native WhatsApp Desktop voice and video calls entirely hands-free (e.g., *"make a video call to Ayush on WhatsApp"*).
-*   **WhatsApp Deep-Link Routing**: Launches the WhatsApp Desktop client directly to the recipient's chat window using custom deep-link URIs (`whatsapp://send?phone=<number>`).
-*   **OpenCV & PyAutoGUI Computer Vision**: Once the WhatsApp client is active, a background automation thread waits for the UI to load, uses `pyautogui` and `opencv-python` to perform template matching against visual image templates (`Call.png`, `Voice_call.png`, and `Video_call.png` located in `Backend/Whatsup_calling/`), physically clicks the call dropdown, moves the cursor, and clicks the target *Voice Call* or *Video Call* button.
-
-### 📷 6. Image Vision & OCR (Optical Character Recognition)
-*   **Offline Image Reading**: If you upload or attach an image to the chat window, the system triggers the EasyOCR visual engine.
-*   **OCR Text Extraction**: Uses `EasyOCR` + `Pillow (PIL)` to read and extract all text content from the image offline.
-*   **Auto-Open Extracted Text**: The extracted text is saved to `Content AI/extracted_text.txt` and opened automatically in Windows Notepad, while a summary preview is printed and read aloud in the chat GUI.
-
-### 🎨 7. AI Image Generation (FLUX.1)
-*   **FLUX.1-schnell Engine**: Instantly generates 4K creative images from descriptive prompts (e.g., *"generate an image of Thor in neon armor"*).
-*   **HuggingFace API Integration**: Sends prompts to HuggingFace, saves the generated PNG files to `Generated_Images/`, and launches the Windows Photo Viewer to open and show the generated art.
+</div>
 
 ---
 
-## 🖥️ User Interface Design
-David AI features a **Premium PyQt5 Frameless GUI** crafted for seamless interactions:
-- **Frameless Dark-Mode Window**: Supports custom window dragging, minimizing, maximizing, and closing.
-- **Animated Avatar visualizer**: Embedded `David.gif` visualizer that animates during idle, listening, and speaking states.
-- **Dynamic Message Logs**: Full-fledged scrollable chat log that updates dynamically.
-- **Voice/Type Dual Input**: Fully supports text prompt typing, image attachments, and physical microphone toggle.
+## Overview
 
----
+David AI is a personal agent that runs as one native desktop application. Ask by voice or text, and David picks a language model, searches your documents, recalls saved preferences, or plans a task with several steps.
 
-## 🖼️ User Interface & Assistant States
-David AI features a dynamic PyQt5-based interface that shifts visually depending on the assistant's state. Below are screenshots of the different active modes:
+Three ideas shape the project:
 
-| Available (Idle) | Listening | Thinking |
-| :---: | :---: | :---: |
-| ![Available](DAVID-UI-ss/Available.png) | ![Listening](DAVID-UI-ss/Listening.png) | ![Thinking](DAVID-UI-ss/Thinking.png) |
+| | |
+| --- | --- |
+| **You stay in control** | Messages, calls, overwriting, deleting and opening programs always wait for your approval, with the exact recipient, text or path on screen. There is no countdown and no shell access. |
+| **Your data stays local** | Chats, memories, documents and the search index are stored on your computer. Document text goes to an AI provider only after you allow it. |
+| **Honest by design** | Answers cite the passages they used, simulated replies are labelled, and unmeasured values are shown as "not measured". |
 
-| Speaking | Interactive Chat View |
-| :---: | :---: |
-| ![Speaking](DAVID-UI-ss/Speaking.png) | ![Chat Panel](DAVID-UI-ss/chat.png) |
+> **Try it without any API key:** `python Backend/Main.py --demo` runs the whole interface with sample data.
+
+## Features
+
+### Voice assistant and conversation
+- Hands-free listening that calibrates to the room, or push-to-talk with **F8**. The microphone is always off at startup.
+- Natural speech with Microsoft Edge neural voices, adjustable voice and speed. **Esc** interrupts at any time.
+- Speech in other languages is translated to English before it is processed.
+- Streaming answers, follow-up questions with bounded context, regenerate, searchable history and private chats.
+
+### Intelligent model routing and fallback
+- Groq answers first, Google Gemini takes over when it fails. Quick models handle chat, stronger models handle questions and documents.
+- Messages that look sensitive are not passed to a second provider without your permission.
+- An action never runs twice because of a provider retry.
+- Current questions can be supported by web results through SerpApi.
+
+### Document analysis and RAG
+- PDF, DOCX, PPTX, TXT, CSV, PNG and JPG. Text in images and scans is read locally with EasyOCR.
+- Extraction, embeddings and search run on your computer, with keyword search (TF-IDF) as the fallback.
+- Ask, summarize, compare, list key points, create study notes or practice questions.
+- Every source can be opened. References that do not match a passage are removed.
+
+### Configurable memory
+- David saves only what you ask it to, and you can view, edit, search or delete all of it.
+- Text that looks like a password, contact detail or document content is refused.
+- Set how long memories and history are kept, or switch memory off.
+
+### Permission-controlled task automation
+- Tasks with several steps: write, save, search the web, analyse documents, create images, open approved apps, WhatsApp messages and calls.
+- One approval covers one action. If the details change, David asks again.
+- Set each action to **Allow**, **Ask** or **Off**. Actions that affect other people, programs or existing files can never skip the question.
+
+### A distinctive desktop experience
+- **The horizon** is the lit edge of a dark world. It follows the time of day, sinks while you read, and shows sound as rays of light.
+- **The orb** is a small planet whose light shows the state: half lit when ready, cyan while listening, violet while thinking, sunrise orange while speaking or acting.
+- Command palette, compact window, guided tour, keyboard shortcuts, two themes and reduced motion.
+
+## Gallery
+
+All screenshots come from demo mode, so every reply and action in them is simulated.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/11-voice.png" alt="Voice mode"><br><b>Voice</b>: sound becomes light on the horizon</td>
+    <td width="50%"><img src="docs/screenshots/02-chat.png" alt="Chat"><br><b>Chat</b>: Markdown, tables and code</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/03-approval.png" alt="Approval panel"><br><b>Approval</b>: exact recipient and text before anything happens</td>
+    <td><img src="docs/screenshots/05-task-steps.png" alt="Task steps"><br><b>Tasks</b>: every step and its state</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/07-knowledge.png" alt="Knowledge base"><br><b>Knowledge</b>: document answers with sources</td>
+    <td><img src="docs/screenshots/09-memory.png" alt="Memory"><br><b>Memory</b>: see, edit and delete what is saved</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/08-images.png" alt="Image studio"><br><b>Images</b>: styles and saved results</td>
+    <td><img src="docs/screenshots/10-performance.png" alt="Performance"><br><b>Performance</b>: real measurements, apart from the benchmark</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/14-palette.png" alt="Command palette"><br><b>Command palette</b>: everything from Ctrl+K</td>
+    <td><img src="docs/screenshots/13-settings-permissions.png" alt="Permissions"><br><b>Permissions</b>: one setting per action</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/00-welcome.png" alt="Welcome screen"><br><b>Welcome</b>: a short introduction</td>
+    <td><img src="docs/screenshots/13-settings-look.png" alt="Appearance settings"><br><b>Appearance</b>: theme, horizon and motion</td>
+  </tr>
+</table>
+
+More states and the 1366x768 set are in [docs/screenshots](docs/screenshots).
 
 ---
 
@@ -81,117 +116,213 @@ David AI can generate high-fidelity, creative artwork using the `FLUX.1-schnell`
 
 ---
 
-## 📐 System Architecture & Workflow
+## Architecture
 
-The orchestrator (`Main.py`) intercepts voice inputs, types inputs, or files, interprets the user's intent, and routes it to the corresponding engine:
+Interface, listener, worker and local server run as threads of one process and talk through an event bus, so the window never waits for a model or a download.
 
 ```mermaid
 flowchart TD
-    A[User Input: Voice Mic / GUI Typing / Image Attachment] --> B{Input Type?}
-    
-    B -- Voice Mic --> C[SpeechRecognition + mtranslate]
-    B -- GUI Text / Image --> D[Main.py Input Parser]
-    C --> D
-    
-    D --> E{Command Type?}
-    
-    E -- Vision / OCR --> F[EasyOCR Text Extraction]
-    F --> F2[Save to Content AI/*.txt & Open Notepad]
-    
-    E -- Image Generation --> G[HuggingFace FLUX.1-schnell API]
-    G --> G2[Save to Generated_Images & Auto-Open]
-    
-    E -- Content Writing --> H[Groq / Gemini LLM Generator]
-    H --> H2[Save to Content AI/*.txt & Open Notepad]
-    
-    E -- WhatsApp Call --> I[Extract Contact & Phone Number]
-    I --> I2[Launch WhatsApp Desktop URI]
-    I2 --> I3[OpenCV Template Match & PyAutoGUI Click]
-    
-    E -- WhatsApp Message --> J[Extract Number & Text Payload]
-    J --> J2[pywhatkit Instant Message Dispatcher]
-    
-    E -- General Query / Chat --> K[Groq LLM + SerpApi Web Search]
-    K --> L[Save Chat to ChatLog.json]
-    L --> M[edge-tts Synthesizer + Pygame Playback]
-    M --> N[Update PyQt5 GUI Chat Screen]
+    User([You]) -->|voice, text, files| UI["PyQt5 desktop interface"]
+    UI <-->|requests and events| Bus["Event bus"]
+    Bus --> Core["Assistant: intent and routing"]
+
+    Core --> Chat["Conversation and context"]
+    Core --> Docs["Documents and RAG"]
+    Core --> Agent["Task planner and engine"]
+    Core --> Memory["Memory commands"]
+
+    Memory --> DB[("Local SQLite")]
+    DB -->|a few relevant memories| Chat
+    Docs --> Index[("Local index: embeddings or TF-IDF")]
+    Index --> Consent{"You allow sending passages?"}
+    Consent -->|yes| Router
+    Consent -->|no| Stop["Nothing is sent"]
+    Chat --> Router["Model router"]
+    Router -->|first| Groq["Groq"]
+    Router -->|fallback| Gemini["Google Gemini"]
+
+    Agent --> Gate{"Permission check"}
+    Gate -->|approved| Tools["Registered tools: files, apps, images, WhatsApp"]
+    Gate -->|rejected| Stop
+
+    Groq --> Answer["Answer, sources and speech"]
+    Gemini --> Answer
+    Tools --> Answer
+    Answer --> Bus
 ```
 
-### 📂 Inter-Process Communication (IPC)
-The system decouples the PyQt5 UI thread from heavy backend processing loops through lightweight filesystem buffers located in `Frontend/Files/`:
-- **`Mic.data`**: Synchronizes microphone activation between the GUI mic button and the backend listener thread.
-- **`Status.data`**: Broadcasts the assistant's state (`Listening...`, `Thinking...`, `Generating Image...`) to the GUI's status indicator.
-- **`Responses.data`**: Transports the final text response to be rendered in the chat panel.
-- **`TypedQuery.data`**: Queues keyboard-submitted questions for immediate backend processing.
-
----
-
-## 📂 Project Directory Layout
+<details>
+<summary><b>Project layout</b></summary>
 
 ```text
-David/
-├── .env                              # Environment variable keys
-├── .gitignore                        # Git exclusion rules
-├── David.gif                         # Main GUI visualizer avatar
-├── GenerateReport.py                 # Generates docx architecture documentation
-├── Requirement.txt                   # Dependency manifest
-├── search.py                         # Diagnostic API test script
-├── Backend/                          # Backend Orchestrator & Services
-│   ├── Main.py                       # Master controller & loop orchestrator
-│   ├── RealtimeSearchEngine.py       # LLM client & SerpApi web query router
-│   ├── SpeechToText.py               # Ambient noise calibration and audio listener
-│   ├── TextToSpeech.py               # Edge neural TTS synthesizer
-│   ├── ImageGeneration.py            # FLUX.1 HuggingFace API interface
-│   ├── Server.py                     # Websocket service utility
-│   └── Whatsup_calling/              # OpenCV call UI templates (Call, Voice_call, Video_call)
-├── Frontend/                         # PyQt5 Desktop Application
-│   ├── GUI.py                        # Frameless GUI layouts, custom bars, and events
-│   ├── Files/                        # IPC File Buffers (Mic, Status, Responses, TypedQuery)
-│   └── Graphics/                     # UI visual asset files
-└── frontend-tauri/                   # Tauri + React/TypeScript alternative GUI bootstrap
+David-AI/
+├── Backend/
+│   ├── Main.py                  # Entry point
+│   ├── Assistant.py             # Intent routing, worker and listener threads
+│   ├── ModelRouter.py           # Provider choice, retries and fallback
+│   ├── Providers.py             # Groq and Gemini adapters
+│   ├── Agent/                   # Tool registry, planner, engine, history
+│   ├── Documents/               # Extraction, index, retrieval, cited answers
+│   ├── Memory.py                # Saved memories
+│   ├── Privacy.py / Safety.py   # Sensitive content check, approval enforcement
+│   ├── SpeechToText.py / TextToSpeech.py
+│   └── ...
+├── Frontend/
+│   ├── shell.py                 # Main window, sidebar, shortcuts
+│   ├── horizon.py / orb.py      # The light and the planet, computed with NumPy
+│   ├── overlays.py              # Approval panel, command palette, tour
+│   ├── theme.py / widgets.py    # Design tokens and shared components
+│   └── pages/                   # One file per page
+├── tests/                       # Offline tests and the retrieval benchmark
+├── docs/screenshots/
+└── frontend-tauri/              # Experimental Tauri and React interface
 ```
 
----
+</details>
 
-## 🚀 Setup & Installation
+### Technology
 
-### 1. Clone the repository
-```bash
+| Area | Used |
+| --- | --- |
+| Interface | PyQt5, QPainter, NumPy, native Windows window frame |
+| Language models | Groq (`gpt-oss-20b`, `gpt-oss-120b`), Google Gemini |
+| Documents | FastEmbed on ONNX, TF-IDF, pypdf, python-docx, python-pptx, EasyOCR |
+| Voice | SpeechRecognition, PyAudio, edge-tts, pygame, mtranslate |
+| Automation | pywhatkit, PyAutoGUI, OpenCV |
+| Images and web | Pollinations, SerpApi |
+| Data and tests | SQLite, JSON, local WebSocket, pytest |
+
+## Benchmark results
+
+How often the right passage is among the first results, measured on a **synthetic** set of 25 invented passages and 27 labelled questions:
+
+| Method | Recall@1 | Recall@3 | Recall@5 |
+| --- | :---: | :---: | :---: |
+| Embeddings with keyword bonus (default) | **93%** | **100%** | **100%** |
+| Keyword search, TF-IDF (fallback) | 52% | 63% | 70% |
+
+Repeat it with `python tests/retrieval_eval.py`. The texts are short and clean, so real documents will score differently. This measures retrieval only, not the quality of written answers.
+
+### Known limitations
+- Windows only.
+- Automated tests replace AI providers, the microphone and WhatsApp with stand-ins. Those live connections depend on your keys, hardware and accounts, and are not covered by the tests.
+- WhatsApp calls find buttons by image matching, so another theme or scaling may need new templates. Message delivery cannot be confirmed.
+- Checks for sensitive text and sources use patterns and word overlap. They can miss things and do not prove that a claim is true.
+- The voice animation used about 34% of one CPU core on the development computer.
+
+## Quick start
+
+**1. Clone**
+```powershell
 git clone https://github.com/PrathamRajendraPednekar/David-AI.git
 cd David-AI
 ```
 
-### 2. Configure Environment Variables
-Create a `.env` file in the root directory and add your credentials:
-```env
-# Assistant Settings
-ASSISTANT_NAME=David
-USERNAME=Pratham
-VOICE_NAME=en-US-ChristopherNeural
-
-# API Keys
-GROQ_API_KEY=your_groq_api_key_here
-GEMINI_API_KEY=your_gemini_api_key_here
-SERP_API_KEY=your_serpapi_key_here
-HF_API_KEY=your_huggingface_api_key_here
-```
-
-### 3. Install Dependencies
-Make sure you have [Python 3.10+](https://www.python.org/downloads/) installed. Install all required packages:
-```bash
+**2. Install** (Python 3.10 to 3.13)
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\activate
 pip install -r Requirement.txt
+pip install -r requirements-optional.txt   # optional: image text and WhatsApp
 ```
 
-*(Note: If you plan to run the Tauri UI, navigate to `frontend-tauri/` and run `npm install`.)*
+**3. Configure**
+```powershell
+copy .env.example .env
+```
 
-### 4. Run the Application
-Start the master orchestrator to launch both the backend listening services and the PyQt5 GUI:
-```bash
+| Setting | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Primary AI provider |
+| `GEMINI_API_KEY` | Fallback AI provider |
+| `SERP_API_KEY` | Optional web results |
+| `AI_PROVIDERS` | Which providers may be used, in order |
+| `CONTACTS` | Names and numbers for WhatsApp, matched locally |
+| `ALLOWED_APPS` | Extra programs David may start |
+
+Every value is optional, and [.env.example](.env.example) explains the rest. Keys can also be entered under **Settings > Providers**. A key set as a Windows environment variable takes priority.
+
+**4. Run**
+```powershell
 python Backend/Main.py
 ```
 
+## Demo mode
+
+```powershell
+python Backend/Main.py --demo
+```
+
+No API key, microphone or external service is used. Replies and actions are simulated and labelled, while document search really runs on the sample files. Demo data lives in `Data/demo`, apart from yours; delete that folder to start again.
+
+## Usage guide
+
+| Goal | Say or type |
+| --- | --- |
+| Ask | *What is the weather in Lisbon?* |
+| Write and save | *Write an email to my manager about a day off* |
+| Work with documents | *Summarize this document and save it*, *compare both documents* |
+| Study | *Make study notes and save them as biology.txt* |
+| Remember | *Remember that I prefer short answers*, *what do you remember about me* |
+| Find a past chat | *Search my conversations for Lisbon* |
+| Send a message | *Draft a message to Alex about dinner* |
+| Create an image | *Generate an image of hills at dusk* |
+| Start a program | *Open notepad* |
+| Decide | *approve*, *reject*, *cancel task*, *change the message to ...* |
+
+**Documents:** add files on the Knowledge page, with the paperclip or by dropping them, then tick the ones to use. Before any passage is sent, reply **allow** for one request or **allow for this session**.
+
+<details>
+<summary><b>Keyboard shortcuts</b></summary>
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+K | Command palette |
+| Ctrl+N | New chat |
+| Ctrl+1 to Ctrl+7 | Open a page |
+| Ctrl+, | Settings |
+| Ctrl+B | Show or hide the sidebar |
+| Ctrl+Shift+P | Private chat |
+| Ctrl+Shift+Space | Compact window |
+| F8 (hold) | Talk |
+| Esc | Stop |
+| F1 | Help |
+
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
+
+- **No voice input:** check the Windows default input device and that PyAudio is installed.
+- **WhatsApp calls:** install and sign in to WhatsApp Desktop. If buttons are not found, replace the templates in `Backend/Whatsup_calling/`.
+- **First document question is slow:** the embedding model (about 90 MB) is downloaded once. Set `EMBEDDINGS=false` to use keyword search only.
+- **Scanned PDFs:** need EasyOCR from `requirements-optional.txt`.
+
+</details>
+
+## Privacy and security
+
+- **Approval is enforced in the backend.** The interface cannot skip it. Approvals work once, and are void if the details or the file change.
+- **Content cannot give orders.** Documents, websites, memories and model output can never choose or approve an action.
+- **Files are limited** to David's own output folders for opening and deleting. Only listed programs can start.
+- **What stays local:** chats, memories, document files, the index and task history. Git ignores all of it, together with `.env`.
+- **What leaves your computer:** questions go to your AI providers with a few relevant memories, speech recognition uses Google, spoken replies use Microsoft, image prompts go to Pollinations, and web searches go to SerpApi. Google may use free-tier Gemini data to improve its products, so avoid sharing confidential information.
+- **Private chat** keeps messages, memories and task history off the disk. AI providers still receive what you ask.
+- API keys are stored as plain text in `.env` on your computer and are removed from logs.
+
+## Tests
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+290 tests cover routing, privacy, documents, memory, approvals, voice and the interface. They run offline and never use real accounts, the microphone or desktop actions.
+
 ---
 
-## 💡 Troubleshooting & Notes
-- **WhatsApp Call Automation**: Ensure that you have the official WhatsApp Desktop app installed and logged in. The calling sequence relies on OpenCV matching the template images in `Backend/Whatsup_calling/`. If your screen resolution or WhatsApp theme differs, you may need to capture new templates and replace `Call.png`, `Voice_call.png`, and `Video_call.png`.
-- **Microphone issues**: If David isn't capturing voice commands, check your OS default input device and ensure PyAudio permissions are configured.
+<div align="center">
+
+Built by [Pratham Rajendra Pednekar](https://github.com/PrathamRajendraPednekar)
+
+</div>
